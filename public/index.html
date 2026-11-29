@@ -55,6 +55,67 @@
       align-items: center;
       justify-content: center;
       padding: 16px;
+      padding-top: 72px; /* espaço para o popup não cobrir o card no mobile */
+    }
+
+    /* Social Proof Popup */
+    .social-toast {
+      position: fixed;
+      top: 12px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-130%);
+      width: calc(100% - 28px);
+      max-width: 400px;
+      background: rgba(20, 20, 24, 0.96);
+      border: 1px solid rgba(37, 211, 102, 0.45);
+      border-radius: 12px;
+      padding: 10px 14px;
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.65);
+      backdrop-filter: blur(8px);
+      z-index: 9999;
+      opacity: 0;
+      transition: transform 0.4s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.35s ease;
+      pointer-events: none;
+    }
+
+    .social-toast.show {
+      transform: translateX(-50%) translateY(0);
+      opacity: 1;
+    }
+
+    .toast-avatar {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--green), var(--green-dark));
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 15px;
+      font-weight: 800;
+      color: #fff;
+      flex-shrink: 0;
+    }
+
+    .toast-content {
+      font-size: 12.5px;
+      line-height: 1.35;
+      color: #e4e4e7;
+    }
+
+    .toast-content strong {
+      color: #fff;
+    }
+
+    .toast-time {
+      display: block;
+      font-size: 11px;
+      color: var(--green);
+      font-weight: 600;
+      margin-top: 2px;
     }
 
     .container {
@@ -271,7 +332,7 @@
 
     .scarcity {
       margin-top: 12px;
-      font-size: 12px;
+      font-size: 12.5px;
       color: #ff6b6b;
       font-weight: 700;
     }
@@ -285,6 +346,15 @@
   </style>
 </head>
 <body>
+
+  <!-- Popup de Prova Social -->
+  <div class="social-toast" id="socialToast" aria-live="polite">
+    <div class="toast-avatar" id="toastAvatar">M</div>
+    <div class="toast-content">
+      <strong id="toastName">Mariana S.</strong> (<span id="toastCity">Recife - PE</span>) acabou de entrar no Grupo VIP!
+      <span class="toast-time" id="toastTime">agora mesmo • WhatsApp</span>
+    </div>
+  </div>
 
   <div class="container">
     <div class="brand">
@@ -400,12 +470,12 @@
           id="btn-whatsapp-vip"
           href="https://chat.whatsapp.com/KMJzTPJDMwp4JxxbvBCIya"
           class="cta-btn"
-          onclick="trackWhatsAppClick()"
+          onclick="trackWhatsAppClick(event)"
         >
           👉 ENTRAR NO GRUPO VIP GRÁTIS
         </a>
 
-        <div class="scarcity">⚠️ Atenção: restam poucas vagas neste grupo da Black Friday.</div>
+        <div class="scarcity">⚠️ Atenção: restam apenas <span id="spotsLeft">14</span> vagas neste grupo da Black Friday.</div>
       </div>
     </div>
   </div>
@@ -416,6 +486,7 @@
 
   <script>
     const totalSteps = 4;
+    let spots = 14;
 
     function nextStep(current, answer) {
       if (typeof fbq === 'function') {
@@ -448,11 +519,75 @@
       }, 1400);
     }
 
-    function trackWhatsAppClick() {
+    function trackWhatsAppClick(event) {
+      event.preventDefault();
+      const targetUrl = event.currentTarget.href;
+
       if (typeof fbq === 'function') {
         fbq('track', 'InitiateCheckout');
       }
+
+      // Garante o envio do evento do Pixel antes de abrir o WhatsApp
+      setTimeout(() => {
+        window.location.href = targetUrl;
+      }, 250);
     }
+
+    // Popups randômicos de prova social
+    const people = [
+      { name: "Camila S.", city: "Fortaleza - CE" },
+      { name: "Rafael M.", city: "São Paulo - SP" },
+      { name: "Juliana R.", city: "Salvador - BA" },
+      { name: "Lucas A.", city: "Curitiba - PR" },
+      { name: "Fernanda O.", city: "Recife - PE" },
+      { name: "Bruno C.", city: "Belo Horizonte - MG" },
+      { name: "Patrícia L.", city: "Manaus - AM" },
+      { name: "Thiago P.", city: "Rio de Janeiro - RJ" },
+      { name: "Amanda F.", city: "Belém - PA" },
+      { name: "Diego N.", city: "Goiânia - GO" },
+      { name: "Larissa V.", city: "João Pessoa - PB" },
+      { name: "Marcos T.", city: "Porto Alegre - RS" }
+    ];
+
+    const times = ["agora mesmo", "há poucos segundos", "há 1 minuto"];
+    let lastIndex = -1;
+
+    function showRandomPopup() {
+      const toast = document.getElementById('socialToast');
+      let idx;
+      do {
+        idx = Math.floor(Math.random() * people.length);
+      } while (idx === lastIndex);
+      lastIndex = idx;
+
+      const person = people[idx];
+      const timeText = times[Math.floor(Math.random() * times.length)];
+
+      document.getElementById('toastAvatar').innerText = person.name.charAt(0);
+      document.getElementById('toastName').innerText = person.name;
+      document.getElementById('toastCity').innerText = person.city;
+      document.getElementById('toastTime').innerText = `${timeText} • WhatsApp`;
+
+      toast.classList.add('show');
+
+      if (spots > 3) {
+        spots--;
+        const spotsEl = document.getElementById('spotsLeft');
+        if (spotsEl) spotsEl.innerText = spots;
+      }
+
+      // Fica visível por 3.5 segundos
+      setTimeout(() => {
+        toast.classList.remove('show');
+      }, 3500);
+
+      // Próximo popup entre 6 e 10 segundos
+      const nextDelay = Math.floor(Math.random() * 4000) + 6000;
+      setTimeout(showRandomPopup, nextDelay);
+    }
+
+    // Primeiro popup aparece após 2.5 segundos
+    setTimeout(showRandomPopup, 2500);
   </script>
 </body>
 </html>
